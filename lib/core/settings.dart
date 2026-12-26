@@ -1,0 +1,1 @@
+class Settings {  static const String ACCESS_TOKEN = 'access_token';  static const String EMPLOYEE_NAME = 'employee_name';  static const String USER_ID = 'user_id';}

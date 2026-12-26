@@ -1,0 +1,1 @@
+class ApiConstants {  static const String BASE_AUTH_URL = 'http://baitoko.com:3001';  static const String BASE_EXPENSES_URL = 'baitoko.com';  static const String BASE_URL =      'https://baitoko.com/test_v0.1/expenses/web/index.php';}
