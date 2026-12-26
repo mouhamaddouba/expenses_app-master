@@ -1,0 +1,10 @@
+name: baitoko_backend
+description: Standalone demo server for the expenses app. Same routes and JSON as the original Baitoko servers.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.4
+
+dev_dependencies:
+  test: any

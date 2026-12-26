@@ -1,37 +1,29 @@
 import 'package:expenses_app/core/errors/exceptions.dart';
-import 'package:expenses_app/data/models/employee_model.dart';
-import 'package:expenses_app/data/models/receipt_model.dart';
 import 'package:expenses_app/domain/entities/employee/employee_entity.dart';
 import 'package:expenses_app/domain/entities/receipt/receipt_entity.dart';
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive.dart';
 
+/// Keeps the last month that was opened, so it can still be read offline.
 abstract class EmployeeLocalDataSource {
   Future<bool> saveEmployeeData(EmployeeEntity employee);
-  Future<bool> saveReceiptsData(List<ReceiptEntity>? receiptList);
+  Future<bool> saveReceiptsData(List<ReceiptEntity> receiptList);
   Future<EmployeeEntity?> getEmployeeDataFromLocal();
   Future<List<ReceiptEntity>?> getReceiptDataFromLocal();
   Future<bool> deleteEmployeeData();
   Future<bool> deleteReceiptsData();
   Future<bool> deleteOneReceiptData(String sId);
-  Future<bool> addOneReceiptData(ReceiptModel receipt);
 }
 
 class EmployeeLocalDataSourceImpl extends EmployeeLocalDataSource {
-  var receiptBox = Hive.box<ReceiptEntity>('receipts');
-  var employeeBox = Hive.box<EmployeeEntity>('employees');
+  Box<ReceiptEntity> get _receipts => Hive.box<ReceiptEntity>('receipts');
+  Box<EmployeeEntity> get _employees => Hive.box<EmployeeEntity>('employees');
 
   @override
   Future<bool> deleteReceiptsData() async {
     try {
-      if (receiptBox.values.length > 0) {
-        await receiptBox.clear();
-        print('*** (Local) Delete Receipts Successfully');
-        return true;
-      } else {
-        print('*** (Local) There is no Receipts To Delete it');
-        return false;
-      }
-    } catch (e) {
+      await _receipts.clear();
+      return true;
+    } catch (_) {
       throw DeleteReceiptsException();
     }
   }
@@ -39,38 +31,30 @@ class EmployeeLocalDataSourceImpl extends EmployeeLocalDataSource {
   @override
   Future<List<ReceiptEntity>?> getReceiptDataFromLocal() async {
     try {
-      if (receiptBox.values.length > 0) {
-        final userdata = receiptBox.values.toList().cast<ReceiptEntity>();
-        print('*** (Local) Get Receipts Successfully');
-        return userdata;
-      } else {
-        print("*** (Local) There is no Receipts");
-        return null;
-      }
-    } catch (e) {
-      print("*** (Local) Error In Get Receipts");
+      return _receipts.isEmpty ? null : _receipts.values.toList();
+    } catch (_) {
       throw GetAllReceiptsException();
     }
   }
 
   @override
-  Future<bool> saveReceiptsData(List<ReceiptEntity>? receiptList) async {
+  Future<bool> saveReceiptsData(List<ReceiptEntity> receiptList) async {
     try {
-      if (receiptBox.values.length == 0) {
-        for (int i = 0; i < receiptList!.length; i++) {
-          receiptBox.add(receiptList[i]);
-        }
-        print('*** (Local) Add Receipts Successfully');
-      } else {
-        await receiptBox.clear();
-        for (int i = 0; i < receiptList!.length; i++) {
-          receiptBox.add(receiptList[i]);
-        }
-        print('*** (Local) Add Receipts Successfully after Delete Previous ');
-      }
+      await _receipts.clear();
+      // Copies: a HiveObject can live in one box only.
+      await _receipts.addAll(receiptList.map((r) => ReceiptEntity(
+            sId: r.sId,
+            amount: r.amount,
+            status: r.status,
+            date: r.date,
+            img: r.img,
+            userId: r.userId,
+            shopName: r.shopName,
+            type: r.type,
+            time: r.time,
+          )));
       return true;
-    } catch (e) {
-      print("*** (Local) Error In Add Receipts");
+    } catch (_) {
       throw SaveReceiptsException();
     }
   }
@@ -78,19 +62,10 @@ class EmployeeLocalDataSourceImpl extends EmployeeLocalDataSource {
   @override
   Future<bool> saveEmployeeData(EmployeeEntity employee) async {
     try {
-      if (employeeBox.values.length == 0) {
-        employeeBox.add(employee);
-        print('*** (Local) Add Employee Data Successfully');
-      } else {
-        await employeeBox.clear();
-        employeeBox.add(employee);
-        print(
-            '*** (Local) Add Employees Successfully after Delete Previous One');
-      }
-
+      await _employees.clear();
+      await _employees.add(employee);
       return true;
-    } catch (e) {
-      print("*** (Local) Error In Add Employee Data");
+    } catch (_) {
       throw SaveEmployeeDataException();
     }
   }
@@ -98,16 +73,8 @@ class EmployeeLocalDataSourceImpl extends EmployeeLocalDataSource {
   @override
   Future<EmployeeEntity?> getEmployeeDataFromLocal() async {
     try {
-      if (employeeBox.values.length > 0) {
-        final userdata = employeeBox.values.toList().cast<EmployeeEntity>();
-        print('*** (Local) Get employee data Successfully');
-        return userdata[0];
-      } else {
-        print("*** (Local) There is no Employee Data");
-        return null;
-      }
-    } catch (e) {
-      print("*** (Local) Error In Getting Employee Data");
+      return _employees.isEmpty ? null : _employees.values.first;
+    } catch (_) {
       throw GetEmployeeDataException();
     }
   }
@@ -115,15 +82,9 @@ class EmployeeLocalDataSourceImpl extends EmployeeLocalDataSource {
   @override
   Future<bool> deleteEmployeeData() async {
     try {
-      if (employeeBox.values.length > 0) {
-        await employeeBox.clear();
-        print('*** (Local) Delete Smployee Successfully');
-        return true;
-      } else {
-        print('*** (Local) There is no Employee to Delete it');
-        return false;
-      }
-    } catch (e) {
+      await _employees.clear();
+      return true;
+    } catch (_) {
       throw DeleteEmployeeDataException();
     }
   }
@@ -131,37 +92,12 @@ class EmployeeLocalDataSourceImpl extends EmployeeLocalDataSource {
   @override
   Future<bool> deleteOneReceiptData(String sId) async {
     try {
-      if (receiptBox.values.length > 0) {
-        final userdata = receiptBox.values.toList().cast<ReceiptEntity>();
-        for (int i = 0; i < userdata.length; i++) {
-          if (userdata[i].sId == sId) {
-            userdata.remove(userdata[i]);
-            await receiptBox.clear();
-            for (int i = 0; i < userdata.length; i++) {
-              receiptBox.add(userdata[i]);
-              print('** Add receiptList ${userdata[i].sId}');
-            }
-          }
-        }
-        print('*** (Local) Delete one Receipt From List');
-        return true;
-      } else {
-        print('*** There is no Receipts in list');
-        return false;
-      }
-    } catch (e) {
-      throw DeleteReceiptsException();
-    }
-  }
-
-  @override
-  Future<bool> addOneReceiptData(ReceiptModel receipt) async {
-    try {
-      receiptBox.add(receipt);
-      print('*** Add One Receipt to List');
+      final key = _receipts.keys.where((k) => _receipts.get(k)?.sId == sId).firstOrNull;
+      if (key == null) return false;
+      await _receipts.delete(key);
       return true;
-    } catch (e) {
-      throw UnimplementedError();
+    } catch (_) {
+      throw DeleteReceiptsException();
     }
   }
 }

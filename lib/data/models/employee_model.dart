@@ -1,1 +1,49 @@
-import 'package:expenses_app/data/models/receipt_model.dart';import 'package:expenses_app/domain/entities/employee/employee_entity.dart';class EmployeeModel extends EmployeeEntity {  EmployeeModel(      {String? status,      int? total,      int? totalAccepted,      int? balance,      String? employeeName,      String? employeeImage,      String? lastReceiptDate,      int? rejectStatusNum,      int? acceptStatusNum,      int? processingStatusNum})      : super(            status: status,            total: total,            totalAccepted: totalAccepted,            balance: balance,            employeeName: employeeName,            employeeImage: employeeImage,            lastReceiptDate: lastReceiptDate,            rejectStatusNum: rejectStatusNum,            acceptStatusNum: acceptStatusNum,            processingStatusNum: processingStatusNum);  factory EmployeeModel.fromJson(Map<String, dynamic> json) {    return EmployeeModel(        status: json['status'],        total: json['total'],        totalAccepted: json['totalAccepted'],        balance: json['balance'],        lastReceiptDate: json['lastReceiptDate'],        employeeName: json['employee']['name'],        employeeImage: json['employee']['img'],        rejectStatusNum: json['asStatus']['reject'],        acceptStatusNum: json['asStatus']['accept'],        processingStatusNum: json['asStatus']['prossing']);  }  Map<String, dynamic> toJson() {    final Map<String, dynamic> data = new Map<String, dynamic>();    data['status'] = this.status;    data['total'] = this.total;    data['totalAccepted'] = this.totalAccepted;    data['balance'] = this.balance;    data['lastReceiptDate'] = this.lastReceiptDate;    data['employee']['name'] = this.employeeName;    data['employee']['img'] = this.employeeImage;    data['asStatus']['accept'] = this.acceptStatusNum;    data['asStatus']['prossing'] = this.processingStatusNum;    data['asStatus']['reject'] = this.rejectStatusNum;    return data;  }}
+import 'package:expenses_app/domain/entities/employee/employee_entity.dart';
+
+import 'json_read.dart';
+
+class EmployeeModel extends EmployeeEntity {
+  EmployeeModel({
+    super.status,
+    super.total,
+    super.totalAccepted,
+    super.balance,
+    super.employeeName,
+    super.employeeImage,
+    super.lastReceiptDate,
+    super.rejectStatusNum,
+    super.acceptStatusNum,
+    super.processingStatusNum,
+  });
+
+  factory EmployeeModel.fromJson(Map<String, dynamic> json) {
+    final employee = readMap(json['employee']);
+    final asStatus = readMap(json['asStatus']);
+    return EmployeeModel(
+      status: readString(json['status']),
+      total: readInt(json['total']),
+      totalAccepted: readInt(json['totalAccepted']),
+      balance: readInt(json['balance']),
+      lastReceiptDate: readString(json['lastReceiptDate']),
+      employeeName: readString(employee['name']),
+      employeeImage: readString(employee['img']),
+      rejectStatusNum: readInt(asStatus['reject']),
+      acceptStatusNum: readInt(asStatus['accept']),
+      processingStatusNum: readInt(asStatus['prossing'] ?? asStatus['processing']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'status': status,
+        'total': total,
+        'totalAccepted': totalAccepted,
+        'balance': balance,
+        'lastReceiptDate': lastReceiptDate,
+        'employee': {'name': employeeName, 'img': employeeImage},
+        'asStatus': {
+          'accept': acceptStatusNum,
+          'prossing': processingStatusNum,
+          'reject': rejectStatusNum,
+        },
+      };
+}

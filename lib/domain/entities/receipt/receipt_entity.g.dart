@@ -1,4 +1,5 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// (Fields 6-8 were added by hand; older boxes without them still read fine.)
 
 part of 'receipt_entity.dart';
 
@@ -23,13 +24,16 @@ class ReceiptEntityAdapter extends TypeAdapter<ReceiptEntity> {
       date: fields[2] as String,
       img: fields[4] as String,
       userId: fields[5] as String,
+      shopName: fields[6] as String? ?? '',
+      type: fields[7] as String? ?? '',
+      time: fields[8] as String? ?? '',
     );
   }
 
   @override
   void write(BinaryWriter writer, ReceiptEntity obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.sId)
       ..writeByte(1)
@@ -41,7 +45,13 @@ class ReceiptEntityAdapter extends TypeAdapter<ReceiptEntity> {
       ..writeByte(4)
       ..write(obj.img)
       ..writeByte(5)
-      ..write(obj.userId);
+      ..write(obj.userId)
+      ..writeByte(6)
+      ..write(obj.shopName)
+      ..writeByte(7)
+      ..write(obj.type)
+      ..writeByte(8)
+      ..write(obj.time);
   }
 
   @override
@@ -50,7 +60,5 @@ class ReceiptEntityAdapter extends TypeAdapter<ReceiptEntity> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ReceiptEntityAdapter &&
-          runtimeType == other.runtimeType &&
-          typeId == other.typeId;
+      other is ReceiptEntityAdapter && runtimeType == other.runtimeType && typeId == other.typeId;
 }

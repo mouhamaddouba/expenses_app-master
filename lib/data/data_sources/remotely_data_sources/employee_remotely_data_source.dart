@@ -1,1 +1,61 @@
-import 'dart:convert';import 'package:expenses_app/core/errors/exceptions.dart';import 'package:expenses_app/data/api/api_client.dart';import 'package:expenses_app/data/models/employee_model.dart';import 'package:expenses_app/data/models/empolyee_with_receipts.dart';import 'package:expenses_app/data/models/receipt_model.dart';abstract class EmployeeRemotelyDataSource {  Future<bool> addReceipt(String imagePath);  Future<bool> deleteReceipt(String receiptId);  Future<EmployeeWithReceipts> getEmployeeReceiptsData(String month);}class EmployeeRemotelyDataSourceImpl extends EmployeeRemotelyDataSource {  ApiClient client;  EmployeeRemotelyDataSourceImpl({required this.client});  @override  Future<bool> addReceipt(String imagePath) async {    try {      final isReceiptAdd = await client.addReceipt(imagePath);      if (isReceiptAdd) {        return true;      } else {        return false;      }    } catch (e) {      throw AddReceiptException();    }  }  @override  Future<EmployeeWithReceipts> getEmployeeReceiptsData(String month) async {    final receiptsResponse =        await client.getEmployeeDataAndReceipt(month: month);    try {      if (receiptsResponse.statusCode == 200) {        final decodeResponse = json.decode(receiptsResponse.body);        final employee = EmployeeModel.fromJson(decodeResponse);        List<ReceiptModel> resultsList = List<ReceiptModel>.from(                decodeResponse["results"].map((i) => ReceiptModel.fromJson(i)))            .toList();        EmployeeWithReceipts employeeWithReceipts =            EmployeeWithReceipts(receipts: resultsList, employee: employee);        print("*** (Remotely) Get Employee and Receipts Successfully");        return employeeWithReceipts;      } else {        throw ServerException();      }    } catch (e) {      print("*** (Remotely) Error in Getting Employee and Receipts");      throw GetAllReceiptsException();    }  }  @override  Future<bool> deleteReceipt(String receiptId) async {    try {      final isReceiptDeleted = await client.deleteReceipt(receiptId: receiptId);      if (isReceiptDeleted.statusCode == 200) {        print("*** (Remotely) receipt deleted successfully");        return true;      } else {        print("*** (Remotely) deleting receipt failure");        return false;      }    } catch (e) {      print("*** (Remotely) deleting receipt error");      throw DeleteReceiptsException();    }  }}
+import 'dart:convert';
+
+import 'package:expenses_app/core/errors/exceptions.dart';
+import 'package:expenses_app/data/api/api_client.dart';
+import 'package:expenses_app/data/models/employee_model.dart';
+import 'package:expenses_app/data/models/empolyee_with_receipts.dart';
+import 'package:expenses_app/data/models/receipt_model.dart';
+import 'package:expenses_app/domain/entities/receipt_draft.dart';
+
+abstract class EmployeeRemotelyDataSource {
+  Future<bool> addReceipt(ReceiptDraft draft);
+  Future<bool> deleteReceipt(String receiptId);
+  Future<EmployeeWithReceipts> getEmployeeReceiptsData(int month, int year);
+}
+
+class EmployeeRemotelyDataSourceImpl extends EmployeeRemotelyDataSource {
+  EmployeeRemotelyDataSourceImpl({required this.client});
+
+  final ApiClient client;
+
+  @override
+  Future<bool> addReceipt(ReceiptDraft draft) async {
+    try {
+      final response = await client.addReceipt(draft);
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (_) {
+      throw AddReceiptException();
+    }
+  }
+
+  @override
+  Future<EmployeeWithReceipts> getEmployeeReceiptsData(int month, int year) async {
+    final response = await _guard(() => client.getEmployeeDataAndReceipt(month: month, year: year));
+    if (response.statusCode != 200) throw ServerException();
+    try {
+      final decoded = json.decode(response.body) as Map<String, dynamic>;
+      final results = decoded['results'];
+      final receipts = results is List
+          ? results.whereType<Map>().map((e) => ReceiptModel.fromJson(e.cast<String, dynamic>())).toList()
+          : <ReceiptModel>[];
+      return EmployeeWithReceipts(receipts: receipts, employee: EmployeeModel.fromJson(decoded));
+    } catch (_) {
+      throw GetAllReceiptsException();
+    }
+  }
+
+  @override
+  Future<bool> deleteReceipt(String receiptId) async {
+    final response = await _guard(() => client.deleteReceipt(receiptId: receiptId));
+    if (response.statusCode == 200 || response.statusCode == 204) return true;
+    throw DeleteReceiptException();
+  }
+
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } catch (_) {
+      throw ServerException();
+    }
+  }
+}

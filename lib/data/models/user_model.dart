@@ -1,1 +1,37 @@
-import 'package:expenses_app/domain/entities/user/user_entity.dart';class UserModel extends UserEntity {  UserModel(      {required String accessToken,      required String nameKanji,      required String familyNameKanji,      required String sId,      required String email,      required bool isActive})      : super(            accessToken: accessToken,            nameKanji: nameKanji,            familyNameKanji: familyNameKanji,            sId: sId,            email: email,            isActive: isActive);  factory UserModel.fromJson(Map<String, dynamic> json) {    return UserModel(        accessToken: json['access_token'],        sId: json['user']['_id'],        email: json['user']['email'],        isActive: json['user']['isActive'] as bool,        nameKanji: json['user']['nameDetails']['nameKanji'],        familyNameKanji: json['user']['nameDetails']['familyNameKanji']);  }  Map<String, dynamic> toJson() {    final Map<String, dynamic> data = new Map<String, dynamic>();    data['access_token'] = this.accessToken;    data['user']['_id'] = this.sId;    data['user']['email'] = this.email;    data['user']['isActive'] = this.isActive;    data['user']['nameDetails']['nameKanji'] = this.nameKanji;    data['user']['nameDetails']['familyNameKanji'] = this.familyNameKanji;    return data;  }}
+import 'package:expenses_app/domain/entities/user/user_entity.dart';
+
+import 'json_read.dart';
+
+class UserModel extends UserEntity {
+  UserModel({
+    required super.accessToken,
+    required super.nameKanji,
+    required super.familyNameKanji,
+    required super.sId,
+    required super.email,
+    required super.isActive,
+  });
+
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    final user = readMap(json['user']);
+    final name = readMap(user['nameDetails']);
+    return UserModel(
+      accessToken: readString(json['access_token']),
+      sId: readString(user['_id']),
+      email: readString(user['email']),
+      isActive: user['isActive'] == true,
+      nameKanji: readString(name['nameKanji']),
+      familyNameKanji: readString(name['familyNameKanji']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'access_token': accessToken,
+        'user': {
+          '_id': sId,
+          'email': email,
+          'isActive': isActive,
+          'nameDetails': {'nameKanji': nameKanji, 'familyNameKanji': familyNameKanji},
+        },
+      };
+}

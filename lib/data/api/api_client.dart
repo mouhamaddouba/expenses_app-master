@@ -1,1 +1,57 @@
-import 'package:expenses_app/core/helper/shared_prefrences.dart';import 'package:expenses_app/core/settings.dart';import 'package:http/http.dart' as http;import 'package:http_parser/http_parser.dart';import 'api_constants.dart';class ApiClient {  final http.Client _client;  ApiClient(this._client);  dynamic login(String email, password) async {    const String PathUrl = "/auth/login";    var url = Uri.parse(ApiConstants.BASE_AUTH_URL + PathUrl);    var response =        await _client.post(url, body: {'email': email, 'password': password});    return response;  }  dynamic getEmployeeDataAndReceipt({required String month}) async {    final token = await spGetValue(Settings.ACCESS_TOKEN);    final userId = await spGetValue(Settings.USER_ID);    final myHeaders = Map<String, String>();    myHeaders['Authorization'] = 'Bearer $token';    final parameters = {"userId": userId, "month": month};    final endPoint =        "/test_v0.1/expenses/web/index.php/api/get_employee_receipts_list";    var uri = Uri.https(ApiConstants.BASE_EXPENSES_URL, endPoint, parameters);    http.Response response = await http.get(uri, headers: myHeaders);    return response;  }  dynamic deleteReceipt({required String receiptId}) async {    final token = await spGetValue(Settings.ACCESS_TOKEN);    final myHeaders = Map<String, String>();    myHeaders['Authorization'] = 'Bearer $token';    final parameters = {"receiptId": receiptId};    final endPoint = "/test_v0.1/expenses/web/index.php/api/delete_receipt";    var uri = Uri.https(ApiConstants.BASE_EXPENSES_URL, endPoint, parameters);    http.Response response = await http.get(uri, headers: myHeaders);    return response;  }  Future<bool> addReceipt(String imagePath) async {    final token = await spGetValue(Settings.ACCESS_TOKEN);    const String url = "/api/add_receipt";    final myHeaders = Map<String, String>();    myHeaders['Authorization'] = 'Bearer $token';    //myHeaders["Content-Type"] = "application/x-www-form-urlencoded";    var postUri = Uri.parse(ApiConstants.BASE_URL + url);    print(postUri);    print(imagePath);    var request = new http.MultipartRequest("POST", postUri);    request.headers.addAll(myHeaders);    request.fields['amount'] = '0';    request.fields['shopName'] = ' ';    request.files.add(await http.MultipartFile.fromPath('img', imagePath,        contentType: MediaType('application', 'x-tar')));    await request.send().then((response) async {      print(response.reasonPhrase);      print(response.statusCode);      final responseBody = await response.stream.bytesToString();      if (response.statusCode == 200) {        print("Image Uploaded!");        print("*** (remotely) " + response.statusCode.toString());        print("*** (remotely) " + response.reasonPhrase.toString());        print("*** (remotely) " + responseBody);        return true;      } else {        return false;      }    });    return false;  }}
+import 'package:expenses_app/core/helper/shared_prefrences.dart';
+import 'package:expenses_app/core/settings.dart';
+import 'package:expenses_app/domain/entities/receipt_draft.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+import 'api_constants.dart';
+
+/// Every call goes through the injected client, so the built-in demo backend
+/// (or a test) can answer it.
+class ApiClient {
+  ApiClient(this._client);
+
+  final http.Client _client;
+  static const _timeout = Duration(seconds: 20);
+
+  Future<Map<String, String>> _auth() async {
+    final token = await spGetValue(Settings.ACCESS_TOKEN);
+    return {'Authorization': 'Bearer ${token ?? ''}'};
+  }
+
+  Future<http.Response> login(String email, String password) {
+    final url = Uri.parse(ApiConstants.authBaseUrl + ApiConstants.login);
+    return _client.post(url, body: {'email': email, 'password': password}).timeout(_timeout);
+  }
+
+  Future<http.Response> getEmployeeDataAndReceipt({required int month, required int year}) async {
+    final userId = await spGetValue(Settings.USER_ID);
+    final uri = Uri.parse(ApiConstants.apiBaseUrl + ApiConstants.receiptsList).replace(
+      queryParameters: {'userId': userId ?? '', 'month': '$month', 'year': '$year'},
+    );
+    return _client.get(uri, headers: await _auth()).timeout(_timeout);
+  }
+
+  Future<http.Response> deleteReceipt({required String receiptId}) async {
+    final uri = Uri.parse(ApiConstants.apiBaseUrl + ApiConstants.deleteReceipt)
+        .replace(queryParameters: {'receiptId': receiptId});
+    return _client.get(uri, headers: await _auth()).timeout(_timeout);
+  }
+
+  Future<http.Response> addReceipt(ReceiptDraft draft) async {
+    final uri = Uri.parse(ApiConstants.apiBaseUrl + ApiConstants.addReceipt);
+    final request = http.MultipartRequest('POST', uri)
+      ..headers.addAll(await _auth())
+      ..fields['amount'] = '${draft.amount}'
+      ..fields['shopName'] = draft.shopName.isEmpty ? ' ' : draft.shopName
+      ..fields['type'] = draft.type
+      ..files.add(http.MultipartFile.fromBytes(
+        'img',
+        draft.bytes,
+        filename: draft.filename,
+        contentType: MediaType.parse(draft.contentType),
+      ));
+    final streamed = await _client.send(request).timeout(const Duration(seconds: 60));
+    return http.Response.fromStream(streamed);
+  }
+}

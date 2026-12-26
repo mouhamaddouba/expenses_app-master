@@ -1,1 +1,10 @@
-import 'package:dartz/dartz.dart';import 'package:expenses_app/core/failure/failures.dart';import 'package:expenses_app/data/models/employee_model.dart';import 'package:expenses_app/domain/entities/employee/employee_entity.dart';import 'package:expenses_app/domain/entities/receipt/receipt_entity.dart';import 'package:expenses_app/domain/entities/user/user_entity.dart';abstract class EmployeeRepository {  Future<Either<AppFailure, bool>> addReceipt(String image);  Future<Either<AppFailure, bool>> deleteReceipt(String receiptId);  Future<Either<AppFailure, EmployeeEntity>> getEmployeeData(String month);  Future<Either<AppFailure, List<ReceiptEntity>>> getReceiptsData(String month);}
+import 'package:dartz/dartz.dart';
+import 'package:expenses_app/core/failure/failures.dart';
+import 'package:expenses_app/domain/entities/month_data.dart';
+import 'package:expenses_app/domain/entities/receipt_draft.dart';
+
+abstract class EmployeeRepository {
+  Future<Either<AppFailure, bool>> addReceipt(ReceiptDraft draft);
+  Future<Either<AppFailure, bool>> deleteReceipt(String receiptId);
+  Future<Either<AppFailure, MonthData>> getMonth(int month, int year);
+}
